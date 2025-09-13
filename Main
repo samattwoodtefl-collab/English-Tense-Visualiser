@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Tense Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.4s ease-in-out;
+        }
+        .tense-btn.active {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.5), 0 2px 4px -2px rgba(59, 130, 246, 0.5);
+        }
+        .form-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .form-btn.active-positive {
+             background-color: #3b82f6; /* blue-500 */
+             color: white;
+             box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+        }
+        .form-btn.active-negative {
+            background-color: #ef4444; /* red-500 */
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(239, 68, 68, 0.39);
+        }
+        .form-btn.active-question {
+            background-color: #eab308; /* yellow-500 */
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(234, 179, 8, 0.39);
+        }
+        .transition-all-ease {
+            transition: all 0.3s ease-in-out;
+        }
+        .timeline-indicator {
+            transition: left 0.4s ease-in-out, width 0.4s ease-in-out;
+            transform: translateX(-50%);
+        }
+        .timeline-indicator-point {
+            background-color: #3b82f6; /* blue-500 */
+            border-radius: 9999px;
+            width: 12px !important;
+            height: 12px;
+            top: calc(50% - 6px);
+        }
+        .timeline-indicator-duration {
+            background-color: #10b981; /* green-500 */
+            border-radius: 9999px;
+            height: 8px;
+            top: calc(50% - 4px);
+        }
+        .timeline-indicator-perfect {
+            background-color: transparent;
+            background-image: repeating-linear-gradient(90deg, #8b5cf6, #8b5cf6 8px, transparent 8px, transparent 16px); /* violet-500 */
+            height: 6px;
+            top: calc(50% - 3px);
+            border-radius: 0;
+        }
+        .timeline-indicator-perfect-continuous {
+            background: radial-gradient(circle at 50% 100%, transparent 4px, #f59e0b 4px, #f59e0b 6px, transparent 6px) 0 -2px / 12px 6px,
+                        radial-gradient(circle at 50% 0, transparent 4px, #f59e0b 4px, #f59e0b 6px, transparent 6px) 0 4px / 12px 6px; /* amber-500 */
+            background-repeat: repeat-x;
+            height: 10px;
+            top: calc(50% - 5px);
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loader {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #3b82f6;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 antialiased">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white">English Tense Visualizer</h1>
+            <p class="text-md sm:text-lg text-gray-600 dark:text-gray-400 mt-2">Select a tense or form to see the example change.</p>
+        </header>
+
+        <!-- Display Area -->
+        <div id="display-area" class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 md:p-8 mb-8 flex flex-col justify-center transition-all-ease">
+            <h2 id="tense-name" class="text-2xl md:text-3xl font-bold text-blue-500 dark:text-blue-400 mb-3 text-center">Present Simple</h2>
+            <p id="tense-example" class="text-xl md:text-2xl text-gray-700 dark:text-gray-300 mb-4 text-center font-mono p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">"I write a blog post."</p>
+            <p id="tense-explanation" class="text-center text-gray-500 dark:text-gray-400 text-sm md:text-base">Used for habits, unchanging situations, general truths, and fixed arrangements.</p>
+            
+            <div id="form-selector" class="mt-6 flex justify-center gap-2 sm:gap-4">
+                <button data-form="positive" class="form-btn active-positive py-2 px-5 rounded-lg font-semibold">Positive</button>
+                <button data-form="negative" class="form-btn bg-white dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 py-2 px-5 rounded-lg font-semibold">Negative</button>
+                <button data-form="question" class="form-btn bg-white dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 py-2 px-5 rounded-lg font-semibold">Question</button>
+            </div>
+            
+            <button id="generate-examples-btn" class="mt-6 mx-auto flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600 active:bg-blue-700 transition-all-ease disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-1.2 0-2.4.6-3 1.7A3.5 3.5 0 0 0 5 8c0 1.7 1.3 3 3 3h8c1.7 0 3-1.3 3-3a3.5 3.5 0 0 0-4-3.7c-.6-1.1-1.8-1.7-3-1.7Z"/><path d="m12 11.5-1.5 4.5 4-2-2.5-2.5"/><path d="M12 21a9.9 9.9 0 0 0 8.7-5.1"/><path d="M4.1 14.5A9.9 9.9 0 0 0 12 21"/></svg>
+                Generate More Examples
+            </button>
+        </div>
+        
+        <!-- Gemini Results Area -->
+        <div id="gemini-results-area" class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 md:p-8 mb-8 hidden">
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">More Examples:</h3>
+            <div id="gemini-content"></div>
+        </div>
+
+        <!-- Timeline Visualizer -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 md:p-8 mb-8">
+            <h3 class="text-xl font-bold text-center text-gray-900 dark:text-white mb-6">Tense Timeline</h3>
+            <div class="relative h-1 bg-gray-200 dark:bg-gray-700 rounded-full mt-4">
+                <div class="absolute w-full -top-6 flex justify-between text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                    <span>Past</span>
+                    <span>Present</span>
+                    <span>Future</span>
+                </div>
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-px h-6 bg-gray-400 dark:bg-gray-500"></div>
+                <div id="timeline-indicator" class="timeline-indicator absolute"></div>
+                 <div id="timeline-markers" class="absolute w-full h-full top-0 left-0"></div>
+            </div>
+        </div>
+
+
+        <!-- Tense Selection Grid -->
+        <div id="tense-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            <!-- Tense columns will be populated by JS -->
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tenseData = {
+                'present-simple': { name: 'Present Simple', positive: 'I write a blog post.', negative: 'I do not write a blog post.', question: 'Do I write a blog post?', explanation: 'Used for habits, general truths, and fixed future arrangements.', timeline: { type: 'point', position: 50, shape: 'point' } },
+                'present-continuous': { name: 'Present Continuous', positive: 'I am writing a blog post.', negative: 'I am not writing a blog post.', question: 'Am I writing a blog post?', explanation: 'Used for actions happening now or temporary situations.', timeline: { type: 'duration', start: 48, end: 52, shape: 'duration' } },
+                'present-perfect': { name: 'Present Perfect', positive: 'I have written a blog post.', negative: 'I have not written a blog post.', question: 'Have I written a blog post?', explanation: 'Used for past actions with results in the present or life experiences.', timeline: { type: 'duration', start: 20, end: 50, shape: 'perfect' } },
+                'present-perfect-continuous': { name: 'Present Perfect Continuous', positive: 'I have been writing a blog post.', negative: 'I have not been writing a blog post.', question: 'Have I been writing a blog post?', explanation: 'Used to show that something started in the past and has continued up until now.', timeline: { type: 'duration', start: 30, end: 50, shape: 'perfect-continuous' } },
+                
+                'past-simple': { name: 'Past Simple', positive: 'I wrote a blog post.', negative: 'I did not write a blog post.', question: 'Did I write a blog post?', explanation: 'Used for completed actions in the past.', timeline: { type: 'point', position: 25, shape: 'point' } },
+                'past-continuous': { name: 'Past Continuous', positive: 'I was writing a blog post.', negative: 'I was not writing a blog post.', question: 'Was I writing a blog post?', explanation: 'Used for an ongoing action in the past that was interrupted.', timeline: { type: 'duration', start: 15, end: 35, shape: 'duration' } },
+                'past-perfect': { name: 'Past Perfect', positive: 'I had written a blog post.', negative: 'I had not written a blog post.', question: 'Had I written a blog post?', explanation: "Describes a past action ('I had written') that happened before another past action ('when you arrived').", timeline: { type: 'point', position: 10, shape: 'perfect', marker: { position: 30, label: 'You arrived' } } },
+                'past-perfect-continuous': { name: 'Past Perfect Continuous', positive: 'I had been writing a blog post.', negative: 'I had not been writing a blog post.', question: 'Had I been writing a blog post?', explanation: "A past ongoing action ('I had been writing') completed before another past action ('when the power went out').", timeline: { type: 'duration', start: 5, end: 15, shape: 'perfect-continuous', marker: { position: 20, label: 'Power went out' } } },
+
+                'future-simple': { name: 'Future Simple', positive: 'I will write a blog post.', negative: 'I will not write a blog post.', question: 'Will I write a blog post?', explanation: 'Used for decisions made at the moment of speaking or predictions.', timeline: { type: 'point', position: 75, shape: 'point' } },
+                'future-continuous': { name: 'Future Continuous', positive: 'I will be writing a blog post.', negative: 'I will not be writing a blog post.', question: 'Will I be writing a blog post?', explanation: 'Used for an ongoing action at a specific time in the future.', timeline: { type: 'duration', start: 65, end: 85, shape: 'duration' } },
+                'future-perfect': { name: 'Future Perfect', positive: 'I will have written a blog post.', negative: 'I will not have written a blog post.', question: 'Will I have written a blog post?', explanation: "An action ('I will have written') completed before a specific time in the future ('by the time you read this').", timeline: { type: 'point', position: 90, shape: 'perfect', marker: { position: 95, label: 'You read this' } } },
+                'future-perfect-continuous': { name: 'Future Perfect Continuous', positive: 'I will have been writing this blog post.', negative: 'I will not have been writing this blog post.', question: 'Will I have been writing this blog post?', explanation: "Emphasizes the duration of an activity ('I will have been writing') before another event in the future ('when my shift ends').", timeline: { type: 'duration', start: 80, end: 95, shape: 'perfect-continuous', marker: { position: 98, label: 'Shift ends' } } }
+            };
+
+            const displayArea = document.getElementById('display-area');
+            const tenseNameEl = document.getElementById('tense-name');
+            const tenseExampleEl = document.getElementById('tense-example');
+            const tenseExplanationEl = document.getElementById('tense-explanation');
+            const generateBtn = document.getElementById('generate-examples-btn');
+            const geminiResultsArea = document.getElementById('gemini-results-area');
+            const geminiContent = document.getElementById('gemini-content');
+            const timelineIndicator = document.getElementById('timeline-indicator');
+            const timelineMarkersContainer = document.getElementById('timeline-markers');
+            const tenseGrid = document.getElementById('tense-grid');
+            const formButtons = document.querySelectorAll('.form-btn');
+            
+            let currentTenseKey = 'present-simple';
+            let currentForm = 'positive';
+            let tenseButtons;
+
+            function buildTenseGrid() {
+                const categories = {
+                    Past: ['past-simple', 'past-continuous', 'past-perfect', 'past-perfect-continuous'],
+                    Present: ['present-simple', 'present-continuous', 'present-perfect', 'present-perfect-continuous'],
+                    Future: ['future-simple', 'future-continuous', 'future-perfect', 'future-perfect-continuous']
+                };
+
+                for (const [category, tenses] of Object.entries(categories)) {
+                    const colDiv = document.createElement('div');
+                    colDiv.className = 'space-y-4';
+                    
+                    const header = document.createElement('h3');
+                    header.className = 'text-xl font-semibold text-center text-gray-500 dark:text-gray-400';
+                    header.textContent = category;
+                    colDiv.appendChild(header);
+
+                    tenses.forEach(tenseKey => {
+                        const button = document.createElement('button');
+                        const tenseName = tenseData[tenseKey].name.replace(/(Past|Present|Future)\s/, '');
+                        button.dataset.tense = tenseKey;
+                        button.className = 'tense-btn w-full text-left p-4 bg-white dark:bg-gray-800 rounded-xl shadow-md hover:bg-blue-50 dark:hover:bg-gray-700 transition-all-ease';
+                        
+                        const span = document.createElement('span');
+                        span.className = 'font-semibold text-gray-700 dark:text-gray-200';
+                        span.textContent = tenseName;
+                        button.appendChild(span);
+                        colDiv.appendChild(button);
+                    });
+                    tenseGrid.appendChild(colDiv);
+                }
+                tenseButtons = document.querySelectorAll('.tense-btn');
+            }
+
+            function updateDisplay(tenseKey, form) {
+                currentTenseKey = tenseKey;
+                currentForm = form;
+                const data = tenseData[tenseKey];
+                if (!data) return;
+
+                tenseNameEl.textContent = data.name;
+                tenseExampleEl.textContent = `"${data[form]}"`;
+                tenseExplanationEl.textContent = data.explanation;
+                
+                geminiResultsArea.style.display = 'none';
+                geminiContent.innerHTML = '';
+            }
+
+            function updateTimeline(tenseKey) {
+                const data = tenseData[tenseKey]?.timeline;
+                if (!data) return;
+                
+                // Clear previous markers
+                timelineMarkersContainer.innerHTML = '';
+                
+                // Reset classes and add the correct shape class
+                timelineIndicator.className = 'timeline-indicator absolute';
+                timelineIndicator.classList.add(`timeline-indicator-${data.shape}`);
+
+                if(data.type === 'point') {
+                    timelineIndicator.style.left = `${data.position}%`;
+                    timelineIndicator.style.width = '12px'; // Match CSS
+                } else if (data.type === 'duration') {
+                    const width = data.end - data.start;
+                    timelineIndicator.style.left = `${data.start + width / 2}%`;
+                    timelineIndicator.style.width = `${width}%`;
+                }
+                
+                // Handle the secondary action marker for perfect tenses
+                if (data.marker) {
+                    const markerWrapper = document.createElement('div');
+                    markerWrapper.className = 'absolute top-1/2 -translate-y-1/2 flex flex-col items-center';
+                    markerWrapper.style.left = `${data.marker.position}%`;
+
+                    const markerLabel = document.createElement('span');
+                    markerLabel.className = 'text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap -mt-6 bg-white/50 dark:bg-gray-800/50 px-1 rounded';
+                    markerLabel.textContent = data.marker.label;
+
+                    const markerLine = document.createElement('div');
+                    markerLine.className = 'w-px h-4 bg-gray-400 dark:bg-gray-500';
+
+                    markerWrapper.appendChild(markerLabel);
+                    markerWrapper.appendChild(markerLine);
+                    timelineMarkersContainer.appendChild(markerWrapper);
+                }
+            }
+
+            function updateActiveTenseButton(activeButton) {
+                tenseButtons.forEach(button => {
+                    button.classList.remove('active', 'bg-blue-500', 'dark:bg-blue-600', 'text-white');
+                    button.classList.add('bg-white', 'dark:bg-gray-800');
+                    button.querySelector('span').classList.add('text-gray-700', 'dark:text-gray-200');
+                });
+                
+                activeButton.classList.add('active', 'bg-blue-500', 'dark:bg-blue-600', 'text-white');
+                activeButton.classList.remove('bg-white', 'dark:bg-gray-800');
+                activeButton.querySelector('span').classList.remove('text-gray-700', 'dark:text-gray-200');
+            }
+
+            function updateActiveFormButton(activeButton) {
+                formButtons.forEach(btn => {
+                    btn.classList.remove('active-positive', 'active-negative', 'active-question');
+                    btn.classList.add('bg-white', 'dark:bg-gray-700', 'hover:bg-gray-200', 'dark:hover:bg-gray-600');
+                });
+                activeButton.classList.remove('bg-white', 'dark:bg-gray-700', 'hover:bg-gray-200', 'dark:hover:bg-gray-600');
+                activeButton.classList.add(`active-${currentForm}`);
+            }
+
+            function updatePageTheme(form) {
+                 const body = document.body;
+                 body.classList.remove('bg-gray-100', 'dark:bg-gray-900', 'bg-red-50', 'dark:bg-red-900/50', 'bg-yellow-50', 'dark:bg-yellow-900/50');
+                 switch(form) {
+                    case 'negative':
+                        body.classList.add('bg-red-50', 'dark:bg-red-900/50');
+                        break;
+                    case 'question':
+                        body.classList.add('bg-yellow-50', 'dark:bg-yellow-900/50');
+                        break;
+                    case 'positive':
+                    default:
+                         body.classList.add('bg-gray-100', 'dark:bg-gray-900');
+                         break;
+                 }
+            }
+            
+            async function generateExamples() {
+                generateBtn.disabled = true;
+                geminiResultsArea.style.display = 'block';
+                geminiContent.innerHTML = '<div class="w-6 h-6 rounded-full loader mx-auto"></div>';
+
+                const tenseName = tenseData[currentTenseKey].name;
+                const systemPrompt = "You are an expert English grammar teacher. Your goal is to provide clear and diverse examples.";
+                const userQuery = `Generate 3 distinct and clear example sentences for the "${tenseName}" tense in the ${currentForm} form. The sentences should cover different subjects and contexts. Format the response as a numbered list.`;
+
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+
+                try {
+                    let response;
+                    for (let i = 0; i < 3; i++) {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (response.ok) break;
+                        await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, i)));
+                    }
+                    
+                    if (!response.ok) throw new Error(`API request failed with status ${response.status}`);
+
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (text) {
+                        geminiContent.innerHTML = `<ul class="list-disc list-inside space-y-2 text-gray-600 dark:text-gray-300">${text.split(/\d+\.\s/).filter(s => s.trim()).map(s => `<li>${s.trim()}</li>`).join('')}</ul>`;
+                    } else {
+                        throw new Error('No content received from API.');
+                    }
+                } catch (error) {
+                    console.error("Gemini API call failed:", error);
+                    geminiContent.innerHTML = `<p class="text-red-500 text-center">Sorry, something went wrong while generating examples. Please try again later.</p>`;
+                } finally {
+                    generateBtn.disabled = false;
+                }
+            }
+            
+            function initialize() {
+                buildTenseGrid();
+                
+                const initialActiveButton = document.querySelector(`[data-tense="${currentTenseKey}"]`);
+                updateActiveTenseButton(initialActiveButton);
+                updateDisplay(currentTenseKey, currentForm);
+                updateTimeline(currentTenseKey);
+
+                tenseButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const tenseKey = button.dataset.tense;
+                        updateDisplay(tenseKey, currentForm);
+                        updateActiveTenseButton(button);
+                        updateTimeline(tenseKey);
+                    });
+                });
+
+                formButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const form = button.dataset.form;
+                        currentForm = form;
+                        updateDisplay(currentTenseKey, currentForm);
+                        updateActiveFormButton(button);
+                        updatePageTheme(form);
+                    });
+                });
+                
+                generateBtn.addEventListener('click', generateExamples);
+            }
+
+            initialize();
+        });
+    </script>
+</body>
+</html>
+
